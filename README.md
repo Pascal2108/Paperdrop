@@ -90,7 +90,7 @@ Two values depend on your setup. Each has a `# CHANGE` comment at the end of its
 docker ps --format '{{.Names}}\t{{.Networks}}'
 ```
 
-- **`PAPERLESS_URL`**: `http://<name of the Paperless webserver container>:8000`. Use the port inside the container, not a published one.
+- **`PAPERLESS_URL`**: `http://<name of the Paperless webserver container>:8000`. Use the port inside the container, not a published one. From version 3.5 on, Paperless refuses host names it does not know once its own `PAPERLESS_URL` is set. In that case, add the container name to `PAPERLESS_ALLOWED_HOSTS` **in the settings of Paperless**, for example `PAPERLESS_ALLOWED_HOSTS=paperless-webserver-1` (separate several names with commas).
 - **`networks.proxy.name`**: the Docker network that your reverse proxy and the Paperless webserver share.
 
 The lines that start with `#` and are marked `(optional)` can stay as they are; see [Configuration](#configuration). Leave the block under `Security hardening` unchanged: it limits what a harmful file could do inside the container.
@@ -214,10 +214,12 @@ When an upload fails, the page and the container log both state the cause. Read 
 | Message | Cause |
 |---|---|
 | `cannot reach http://…` | `PAPERLESS_URL` has the wrong container name or port, or the containers share no network |
+| `HTTP 400 (host name not accepted …)` | Paperless does not know the container name; add it to `PAPERLESS_ALLOWED_HOSTS` in the settings of Paperless, see step 4 |
 | `HTTP 401` | `PAPERLESS_TOKEN` is wrong |
 | `HTTP 403` | The token's user lacks the permission to add documents |
-| Red dot next to "Paperless off" at the top | Paperless cannot be reached or rejects the token; hover over it for the reason and the address in use |
+| Red dot next to "Paperless off" at the top | Paperless cannot be reached, or rejects the token or the host name; hover over it for the reason and the address in use |
 | Uploads stay on "sent" | The token's user may not view tasks; see step 2 |
+| Text of a photo cannot be found in Paperless after merging it with a PDF | By default (`PAPERLESS_OCR_MODE=auto`) Paperless skips text recognition for the whole file if it already contains text. Set `PAPERLESS_OCR_MODE=redo` in the settings of Paperless (imports take longer, and crooked pages are not straightened), or send the photo separately |
 | `502 Bad Gateway` from the proxy | The container is not running, or the forward hostname or network is wrong |
 | `Too many failed attempts` | Five wrong logins from one address; wait 15 minutes |
 | Signed out before the time is up | The container was restarted, or the device's address changed; the log then shows `Session started from … refused for …` |

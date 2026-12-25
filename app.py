@@ -447,10 +447,19 @@ HTTP_HINTS = {
 }
 
 
+def host_hint() -> str:
+    """Since 3.5 Paperless answers HTTP 400 to host names it does not know."""
+    host = urlsplit(PAPERLESS_URL).hostname
+    return f"host name not accepted – add {host} to PAPERLESS_ALLOWED_HOSTS in the settings of Paperless"
+
+
 def failure_reason(e: Exception) -> str:
     """Short cause of a failed upload, shown on the page and written to the log."""
     if isinstance(e, PaperlessError):
         hint = HTTP_HINTS.get(e.status)
+        # A refused host name gets an HTML page; a refused document gets JSON that says why
+        if e.status == 400 and e.body.startswith("<"):
+            hint = host_hint()
         return f"Paperless answered HTTP {e.status}" + (f" ({hint})" if hint else f": {e.body}")
     if isinstance(e, requests.exceptions.Timeout):
         return f"no answer from {PAPERLESS_URL} within the time limit"
@@ -834,6 +843,8 @@ def ping():
         return {"ok": False, "detail": failure_reason(e)}
     if r.status_code == 401:
         return {"ok": False, "detail": HTTP_HINTS[401]}
+    if r.status_code == 400:
+        return {"ok": False, "detail": host_hint()}
     return {"ok": True, "detail": "Paperless is reachable"}
 
 
